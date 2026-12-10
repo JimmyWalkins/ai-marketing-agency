@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Marketing Agency Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+  <div class="container mx-auto p-6">
+    <h1 class="text-3xl font-bold mb-6">Launch Local AI Marketing Agency</h1>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-semibold mb-4">Add New Lead</h2>
+        <form id="leadForm" class="space-y-4">
+          <input type="text" name="businessName" placeholder="Business Name" class="w-full p-2 border rounded" required>
+          <input type="text" name="phone" placeholder="Phone" class="w-full p-2 border rounded">
+          <input type="email" name="email" placeholder="Email" class="w-full p-2 border rounded">
+          <input type="text" name="industry" placeholder="Industry" class="w-full p-2 border rounded">
+          <input type="text" name="city" placeholder="City" value="Bakersfield" class="w-full p-2 border rounded">
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Add Lead & Start Outreach</button>
+        </form>
+        <div id="leadResult" class="mt-4"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-semibold mb-4">Leads Overview</h2>
+        <div id="leadsList" class="space-y-2">Loading...</div>
+        <button onclick="loadLeads()" class="mt-4 bg-gray-600 text-white px-4 py-2 rounded">Refresh</button>
+      </div>
+    </div>
+
+    <div class="mt-8 bg-white p-6 rounded-lg shadow">
+      <h2 class="text-xl font-semibold mb-4">Asset Preview Examples</h2>
+      <p class="mb-4">AI generates these for prospects:</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <h3 class="font-medium">Website Mockup</h3>
+          <img src="https://via.placeholder.com/400x250?text=Website+Mockup" alt="Website" class="rounded">
+          <!-- Replace with real generated images -->
+        </div>
+        <div>
+          <h3 class="font-medium">Facebook Ad</h3>
+          <img src="https://via.placeholder.com/250x400?text=FB+Ad" alt="Ad" class="rounded">
+        </div>
+        <div>
+          <h3 class="font-medium">Local SEO Results</h3>
+          <img src="https://via.placeholder.com/400x250?text=Google+Local" alt="SEO" class="rounded">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadLeads() {
+      const res = await fetch('/api/leads');
+      const data = await res.json();
+      const list = document.getElementById('leadsList');
+      if (data.length === 0) {
+        list.innerHTML = '<p>No leads yet.</p>';
+        return;
+      }
+      list.innerHTML = data.map(l => `
+        <div class="border p-3 rounded">
+          <strong>${l.businessName}</strong> (${l.city}) - ${l.status}<br>
+          Phone: ${l.phone || 'N/A'} | Email: ${l.email || 'N/A'}<br>
+          <button onclick="generatePreview('${l.id}')" class="text-sm bg-green-500 text-white px-2 py-1 rounded mt-1">Generate Preview</button>
+          <button onclick="convertLead('${l.id}')" class="text-sm bg-purple-500 text-white px-2 py-1 rounded mt-1 ml-2">Mark Paid & Fulfill</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('leadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form));
+      const res = await fetch('/leads', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+      document.getElementById('leadResult').innerHTML = `<p class="text-green-600">Lead added: ${result.lead.businessName}</p>`;
+      form.reset();
+      loadLeads();
+    });
+
+    async function generatePreview(id) {
+      const res = await fetch(`/preview/${id}`, {method: 'POST'});
+      const data = await res.json();
+      alert('Preview generated! Check console or expand later for full view.\n' + data.textPreview.substring(0, 200) + '...');
+    }
+
+    async function convertLead(id) {
+      if (confirm('Mark as paid and start fulfillment (website, ads, SEO)?')) {
+        const res = await fetch(`/convert/${id}`, {method: 'POST'});
+        const data = await res.json();
+        alert('Fulfillment started! Website URL: ' + (data.results.website.url || 'pending'));
+        loadLeads();
+      }
+    }
+
+    loadLeads();
+  </script>
+</body>
+</html>
