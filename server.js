@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const { processNewLead } = require('./src/leadGenerator');
 const { sendColdSMS, sendColdEmail, handleInbound } = require('./src/agents/outreachAgent');
 const { generateAssetPreviews } = require('./src/agents/previewAgent');
@@ -8,9 +9,14 @@ require('dotenv').config();
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // In-memory store (replace with DB)
 const leads = new Map();
+
+app.get('/api/leads', (req, res) => {
+  res.json(Array.from(leads.values()));
+});
 
 app.post('/leads', async (req, res) => {
   const lead = processNewLead(req.body);
@@ -42,6 +48,9 @@ app.post('/preview/:leadId', async (req, res) => {
   const lead = leads.get(req.params.leadId);
   if (!lead) return res.status(404).json({ error: 'Lead not found' });
   const previews = await generateAssetPreviews(lead);
+  // Store preview on lead
+  lead.preview = previews;
+  leads.set(lead.id, lead);
   res.json(previews);
 });
 
@@ -50,6 +59,8 @@ app.post('/convert/:leadId', async (req, res) => {
   if (!lead) return res.status(404).json({ error: 'Lead not found' });
   lead.status = 'paid';
   const results = await fulfillPaidCustomer(lead);
+  lead.fulfillment = results;
+  leads.set(lead.id, lead);
   res.json({ success: true, results });
 });
 
