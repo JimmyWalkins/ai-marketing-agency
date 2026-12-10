@@ -42,13 +42,24 @@ Lead Gen → CRM Pipeline → Outreach Agent (SMS/Email) → AI Responder
    - OPENAI_API_KEY (or preferred LLM)
    - VERCEL_TOKEN, etc.
 4. `npm run dev`
-5. Endpoints:
-   - `POST /leads` – add lead from your generator
+5. Open http://localhost:3000 for the Dashboard UI
+6. Endpoints:
+   - `POST /leads` – add lead from your generator (auto starts outreach)
+   - `GET /api/leads` – list leads
    - `POST /outreach/cold` – start cold sequence
    - `POST /webhooks/sms` – Twilio inbound
    - `POST /webhooks/email` – SendGrid inbound parse
    - `POST /preview/:leadId` – generate assets
    - `POST /convert/:leadId` – mark paid → trigger fulfillment
+
+## Dashboard
+A simple Tailwind dashboard is included at `/` for adding leads, viewing them, generating previews, and converting to paid (triggers fulfillment).
+
+## Example Asset Previews
+The AI agent generates text descriptions and can pair with image generation for:
+- Website homepage mockups
+- Facebook/Google ad creatives
+- Local SEO / Google results previews
 
 ## Agents
 
@@ -58,11 +69,15 @@ Lead Gen → CRM Pipeline → Outreach Agent (SMS/Email) → AI Responder
 - `src/leadGenerator.js` – Hook for your existing lead generator
 
 ## Roadmap
-- [ ] Full dashboard UI
+- [x] Basic dashboard UI
+- [ ] Full dashboard UI with auth & multi-tenant
 - [ ] Multi-tenant client management
 - [ ] Google Ads / Meta API live integration
 - [ ] Auto GBP posting & citation building
 - [ ] Voice AI receptionist (Vapi/ElevenLabs)
 - [ ] Reporting & ROI dashboard
+- [ ] Persistent database (Postgres)
 
 Built to scale local service businesses on autopilot.
+
+**Next steps:** Add your real API keys, connect your lead generator to POST /leads, set up Twilio/SendGrid webhooks, and integrate Vercel deploy for real website launches.
